@@ -66,6 +66,10 @@ Route::middleware('auth:sanctum')->group(function () {
             ->name('announcements.pin')
             ->middleware('can:announcement:pin');
 
+    // Record employee read receipt / acknowledgement for an announcement
+        Route::post('announcements/{announcement}/acknowledge', [AnnouncementController::class, 'acknowledge'])
+            ->name('announcements.acknowledge');
+
         // Documents
         Route::apiResource('documents', DocumentController::class)
             ->only(['index', 'show']);

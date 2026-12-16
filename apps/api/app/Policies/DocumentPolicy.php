@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 namespace App\Policies;
 
@@ -7,7 +7,13 @@ use App\Models\User;
 
 class DocumentPolicy
 {
-    public function delete(User $user, Document $document): bool
+    // Only permitted users (admins, uploader, or all staff when public) may view/download
+    public function view(User , Document ): bool
+    {
+        return $document->isVisibleTo($user);
+    }
+
+    public function delete(User , Document ): bool
     {
         return $user->hasAdminAccess() || $document->uploaded_by_id === $user->id;
     }

@@ -18,7 +18,9 @@ class AnnouncementController extends Controller
         $search = trim((string) $request->query('search', ''));
         $departmentId = trim((string) $request->query('department_id', ''));
 
-        $query = Announcement::query()->with(['author.profile', 'department']);
+        $query = Announcement::query()
+            ->with(['author.profile', 'department'])
+            ->withCount('acknowledgements');
 
         if ($departmentId === 'company-wide') {
             $query->whereNull('department_id');
@@ -66,7 +68,7 @@ class AnnouncementController extends Controller
             ]
         ));
 
-        $announcement->load(['author.profile', 'department']);
+        $announcement->load(['author.profile', 'department'])->loadCount('acknowledgements');
 
         return (new AnnouncementResource($announcement))
             ->response()
@@ -75,7 +77,7 @@ class AnnouncementController extends Controller
 
     public function show(Announcement $announcement): JsonResponse
     {
-        $announcement->load(['author.profile', 'department']);
+        $announcement->load(['author.profile', 'department'])->loadCount('acknowledgements');
 
         return (new AnnouncementResource($announcement))
             ->response()
@@ -87,7 +89,7 @@ class AnnouncementController extends Controller
         $this->authorize('update', $announcement);
 
         $announcement->update($request->validated());
-        $announcement->load(['author.profile', 'department']);
+        $announcement->load(['author.profile', 'department'])->loadCount('acknowledgements');
 
         return (new AnnouncementResource($announcement))
             ->response()
@@ -108,10 +110,29 @@ class AnnouncementController extends Controller
         $this->authorize('announcement:pin');
 
         $announcement->update(['is_pinned' => $request->boolean('is_pinned')]);
-        $announcement->load(['author.profile', 'department']);
+        $announcement->load(['author.profile', 'department'])->loadCount('acknowledgements');
 
         return (new AnnouncementResource($announcement))
             ->response()
             ->setStatusCode(200);
+    }
+
+    public function acknowledge(Request $request, Announcement $announcement): JsonResponse
+    {
+        $user = $request->user();
+
+        $announcement->acknowledgements()->syncWithoutDetaching([
+            $user->id => ['acknowledged_at' => now()],
+        ]);
+
+        $announcement->loadCount('acknowledgements');
+
+        return response()->json([
+            'data' => [
+                'announcement_id' => $announcement->id,
+                'acknowledged' => true,
+                'acknowledgements_count' => $announcement->acknowledgements_count,
+            ],
+        ], 200);
     }
 }

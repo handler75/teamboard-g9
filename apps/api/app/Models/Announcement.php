@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Announcement extends Model
 {
@@ -36,5 +37,22 @@ class Announcement extends Model
     public function department(): BelongsTo
     {
         return $this->belongsTo(Department::class);
+    }
+
+    public function acknowledgements(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'announcement_acknowledgements')
+            ->withPivot('acknowledged_at');
+    }
+
+    public function isAcknowledgedBy(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        return $this->acknowledgements()
+            ->where('user_id', $user->id)
+            ->exists();
     }
 }

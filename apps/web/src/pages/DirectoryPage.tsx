@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   Building2,
   Calendar,
+  Download,
   LayoutGrid,
   List,
   Loader2,
@@ -49,6 +50,7 @@ import {
   useUpdateEmployeeMutation,
 } from '@/lib/api/employees.api';
 import { EmployeeWithRelations, Role } from '@/lib/types';
+import { exportDirectoryToCsv } from '@/lib/exportDirectoryCsv';
 import { useIntersectionObserver } from '../hooks/useIntersectionObserver';
 import { useDirectoryFilterStore } from '../stores/usePageFiltersStore';
 import { usePermissions } from '../stores/useSessionStore';
@@ -256,6 +258,16 @@ export function DirectoryPage() {
     );
   }
 
+  const departmentLookup = useMemo(
+    () => new Map(departments.map((d) => [d.id, d.name])),
+    [departments]
+  );
+
+  function handleExportCsv() {
+    exportDirectoryToCsv(employees, departmentLookup);
+    showToast(`Exported ${employees.length} teammates to CSV`);
+  }
+
   const activeDepartmentName =
     departmentId === 'all'
       ? 'All Departments'
@@ -280,6 +292,19 @@ export function DirectoryPage() {
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-auto">
+          
+          {/* Export Directory CSV */}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleExportCsv}
+            disabled={employees.length === 0}
+          >
+            <Download className="mr-1.5 h-3.5 w-3.5" />
+            Export CSV
+          </Button>
+          
           {/* View Mode Segmented Control */}
           <div className="inline-flex items-center rounded-full border border-[var(--border-card)] bg-[var(--bg-card)] p-0.5">
             <button
